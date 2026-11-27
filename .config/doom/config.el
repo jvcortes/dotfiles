@@ -75,6 +75,18 @@
   (add-to-list 'eglot-server-programs
                '(zig-mode . ("zls"))))
 
+(defun my/javascript-project-uses-biome-p ()
+  "Return non-nil when the current project opts into Biome."
+  (when-let* ((project (project-current nil))
+              (root (project-root project)))
+    (or (file-exists-p (expand-file-name "biome.json" root))
+        (file-exists-p (expand-file-name "biome.jsonc" root)))))
+
+(defun my/set-javascript-formatter ()
+  "Select Biome for configured projects and Prettier everywhere else."
+  (setq-local apheleia-formatter
+              (if (my/javascript-project-uses-biome-p) 'biome 'prettier)))
+
 (after! apheleia
   (setf (alist-get 'python-mode apheleia-mode-alist) '(isort ruff)
         (alist-get 'python-ts-mode apheleia-mode-alist) '(isort ruff)
@@ -82,7 +94,11 @@
         (alist-get 'lua-ts-mode apheleia-mode-alist) 'stylua
         (alist-get 'js-mode apheleia-mode-alist) 'prettier
         (alist-get 'js-ts-mode apheleia-mode-alist) 'prettier
-        (alist-get 'typescript-ts-mode apheleia-mode-alist) 'prettier)
+        (alist-get 'typescript-ts-mode apheleia-mode-alist) 'prettier
+        (alist-get 'tsx-ts-mode apheleia-mode-alist) 'prettier)
+  (dolist (hook '(js-mode-hook js-ts-mode-hook typescript-ts-mode-hook
+                  tsx-ts-mode-hook))
+    (add-hook hook #'my/set-javascript-formatter))
   (apheleia-global-mode +1))
 
 ;; Knowledge-management leader map.  Org-local roam bindings remain under SPC m.
